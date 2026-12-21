@@ -1,0 +1,4 @@
+# Python packages needed to run the AI patient and launch tests.
+
+livekit-agents[openai,silero]==1.8.2
+python-dotenv>=1,<2
