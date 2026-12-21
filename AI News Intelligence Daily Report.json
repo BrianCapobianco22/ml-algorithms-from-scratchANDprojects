@@ -1,0 +1,1122 @@
+{
+  "name": "AI News Intelligence Daily Report",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "2248127c-4e29-4790-88ab-ba2fb62b1dfb",
+      "name": "Manual Test Run",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { window_start: $now.minus({ hours: 24 }).toUTC().toISO(), window_start_epoch: Math.floor($now.minus({ hours: 24 }).toSeconds()), run_date: $now.toFormat(\"yyyy-MM-dd\") } }}",
+        "options": {}
+      },
+      "id": "170f5ee4-e1e6-4bf9-b990-d7cee540aa81",
+      "name": "Set Time Window",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        272,
+        512
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://techcrunch.com/category/artificial-intelligence/feed/",
+        "options": {}
+      },
+      "id": "b7255a3e-794c-4402-9745-be0f6cc0e319",
+      "name": "TechCrunch AI RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        224
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { source: \"TechCrunch\", title: $json.title, url: $json.link, published: $json.isoDate || $json.pubDate, summary: ($json.contentSnippet || \"\").slice(0, 300) } }}",
+        "options": {}
+      },
+      "id": "ee24bb21-228c-4ba5-911f-87cf50f82b7e",
+      "name": "Normalize TechCrunch",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        944,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://arstechnica.com/ai/feed/",
+        "options": {}
+      },
+      "id": "c520e74f-c787-4444-a086-721b2cb219c5",
+      "name": "Ars Technica AI RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        720,
+        416
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { source: \"Ars Technica\", title: $json.title, url: $json.link, published: $json.isoDate || $json.pubDate, summary: ($json.contentSnippet || \"\").slice(0, 300) } }}",
+        "options": {}
+      },
+      "id": "402375f0-3629-4720-b716-97a9cc946763",
+      "name": "Normalize Ars Technica",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        944,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "url": "https://www.reddit.com/r/artificial/new/.rss",
+        "options": {}
+      },
+      "id": "1c3bfdc7-12dc-4084-97ff-741b08e3d38c",
+      "name": "Reddit r/artificial RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        992
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://www.reddit.com/r/MachineLearning/new/.rss",
+        "options": {}
+      },
+      "id": "171d4726-7c74-4b8d-a80b-d2691f847bf3",
+      "name": "Reddit r/MachineLearning RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        1184
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://www.reddit.com/r/LocalLLaMA/new/.rss",
+        "options": {}
+      },
+      "id": "c17dd336-5f3b-4a15-9973-cae221ace60b",
+      "name": "Reddit r/LocalLLaMA RSS",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "typeVersion": 1.2,
+      "position": [
+        496,
+        1376
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 3000,
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://hn.algolia.com/api/v1/search_by_date",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "query",
+              "value": "AI"
+            },
+            {
+              "name": "tags",
+              "value": "story"
+            },
+            {
+              "name": "hitsPerPage",
+              "value": "40"
+            },
+            {
+              "name": "numericFilters",
+              "value": "=created_at_i>{{ $(\"Set Time Window\").first().json.window_start_epoch }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2af06c1c-f773-4901-904e-f9713c5b827b",
+      "name": "Hacker News AI Search",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        496,
+        800
+      ],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "hits",
+        "options": {}
+      },
+      "id": "e9b38562-2e11-4054-975d-8bca252ecaae",
+      "name": "Split HN Hits",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1.1,
+      "position": [
+        720,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { source: \"Hacker News\", title: $json.title, url: $json.url || (\"https://news.ycombinator.com/item?id=\" + $json.objectID), published: $json.created_at, summary: ($json.points || 0) + \" points on Hacker News\" } }}",
+        "options": {}
+      },
+      "id": "1610f282-4050-4f4d-8a4c-491282a0cbde",
+      "name": "Normalize Hacker News",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        944,
+        800
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "id": "f9ce8399-e915-482c-826e-85227011e5eb",
+      "name": "Every Morning 8 AM ET",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        0,
+        192
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 4
+      },
+      "id": "2a178555-af3a-4b5e-a732-185710717951",
+      "name": "Combine Sources",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1168,
+        480
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { source: \"Reddit r/\" + (($json.link || \"\").match(/\\/r\\/([^\\/]+)\\//) || [null, \"unknown\"])[1], title: $json.title, url: $json.link, published: $json.isoDate || $json.pubDate, summary: ($json.contentSnippet || \"\").replace(/\\s*submitted by[\\s\\S]*$/, \"\").slice(0, 300) } }}",
+        "options": {}
+      },
+      "id": "a10b6d44-1e88-4cd8-b245-e281f755c3ae",
+      "name": "Normalize Reddit",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1168,
+        1184
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "cf466efe-bda8-4468-bb33-6c37227dfa2a",
+      "name": "Combine Reddit Feeds",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        720,
+        1168
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.published }}",
+              "rightValue": "={{ $(\"Set Time Window\").first().json.window_start }}",
+              "operator": {
+                "type": "dateTime",
+                "operation": "after"
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "434f3edc-7c63-4a0a-9778-d455c166fed3",
+      "name": "Keep Last 24 Hours",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        800,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "compare": "selectedFields",
+        "fieldsToCompare": "url",
+        "options": {}
+      },
+      "id": "a830d5d5-7890-4f38-a0c9-4f9356883432",
+      "name": "Remove Duplicate Stories",
+      "type": "n8n-nodes-base.removeDuplicates",
+      "typeVersion": 2,
+      "position": [
+        1024,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "sortFieldsUi": {
+          "sortField": [
+            {
+              "fieldName": "published",
+              "order": "descending"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "99c2e7e7-7f4e-430a-aa0c-248258dfe0d8",
+      "name": "Sort Newest First",
+      "type": "n8n-nodes-base.sort",
+      "typeVersion": 1,
+      "position": [
+        1248,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { id: $itemIndex, source: $json.source, title: $json.title, url: $json.url, published: $json.published, summary: $json.summary } }}",
+        "options": {}
+      },
+      "id": "6054083a-c9fe-43ee-a71b-60a5170df254",
+      "name": "Number Stories",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        1328,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "articles",
+        "options": {}
+      },
+      "id": "5b2df164-d974-4c39-a825-f0cb959603b8",
+      "name": "List Stories for Check",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1552,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4.1-mini"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You classify stories for a daily AI industry news digest. Each line is: id | source | title | summary snippet. Make TWO separate judgements per story.\n\nSource context: TechCrunch and Ars Technica items come from their dedicated AI section feeds, so treat them as relevant unless clearly unrelated to AI. Hacker News and Reddit items come from keyword searches and need real scrutiny.\n\n1) RELEVANCE (should it be saved?). Mark relevant if AI/ML is the core subject, including: new AI models or model releases; AI product launches and new AI features in existing products (e.g. AI in maps, office apps, phones, voice); AI startups (launches, pivots, founders starting AI companies); funding rounds, valuations, acquisitions and partnerships of AI companies; AI research and benchmarks; AI chips, compute, data centers and export controls; AI regulation, lawsuits, policy and government actions; major announcements, earnings, leadership changes or scandals at AI companies (OpenAI, Anthropic, Google DeepMind, Meta, Microsoft, Nvidia, xAI, Mistral, Tencent, etc.), and notable AI investment funds; AI and jobs/economy research from credible institutions; notable cultural milestones for AI (e.g. AI music topping charts, AI exam-cheating scandals); notable AI safety, misuse, security or societal-impact stories (e.g. AI-enabled hacking, AI-generated abuse material, AI robots or autonomous weapons). Judge by the summary and known company names, not only the title: a vague title about a startup, a CEO meeting with an AI/chip company, or a product feature counts when the snippet or names show an AI angle.\nMark NOT relevant: job postings or hiring ads; anything starting with \"Show HN\" or \"Ask HN\" unless it comes from a well-known company or lab; personal GitHub projects, hobby tools, clipboard/to-do/dating/game demos, badges and small apps; promotional, marketing or listicle content; casual consumer comparisons of subscriptions, pricing or usage limits; personal essays, opinion musings, homework requests and open discussion questions from Reddit; generic how-to or coding questions; and unrelated tech or general news that mentions AI only in passing (outages, airlines, banks, gadgets without an AI angle, generic software or security news).\n\n2) IMPORTANCE (only for relevant stories), 1-5: 5 = major industry-shaping news (frontier model launch, landmark regulation or lawsuit, very large funding or acquisition, major chip/export policy); 4 = significant company, product, funding or research news; 3 = noteworthy but narrower; 2 = minor or niche; 1 = barely newsworthy (opinion, community discussion). Relevance and importance are independent: a minor but genuine AI story is still relevant, with importance 1-2.\n\nConsider EVERY id. Respond ONLY with JSON listing every id exactly once as [id, score], where score is 0 for NOT relevant and 1-5 (the importance) for relevant: {\"scores\":[[0,0],[1,4],[2,2]]}"
+            },
+            {
+              "content": "=Stories:\n{{ $json.articles.map(a => a.id + \" | \" + a.source + \" | \" + a.title + \" | \" + (a.summary || \"\").slice(0, 200)).join(\"\\n\") }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 2500,
+          "temperature": 0
+        }
+      },
+      "id": "0cbef9e2-ef47-4abd-937c-fb48500ef2ad",
+      "name": "Classify AI Relevance",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        1776,
+        224
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "34xRnaRD8OgrshTn",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const stories = $('Number Stories').all().map(i => i.json);\nlet text = '';\ntry {\n  text = $input.first().json.output[0].content[0].text || '';\n} catch (e) {\n  text = '';\n}\nconst start = text.indexOf('{');\nconst end = text.lastIndexOf('}');\nlet scores = null;\ntry {\n  const parsed = JSON.parse(text.substring(start, end + 1));\n  if (Array.isArray(parsed.scores)) {\n    scores = new Map();\n    for (const pair of parsed.scores) {\n      const imp = Math.min(5, Number(pair[1]) || 0);\n      if (imp >= 1) scores.set(Number(pair[0]), imp);\n    }\n  }\n} catch (e) {\n  scores = null;\n}\nif (scores === null) {\n  throw new Error('AI relevance classifier returned an unreadable response: ' + text.slice(0, 200));\n}\nconst isHnPost = s => s.source === 'Hacker News' && ['show hn', 'ask hn', 'tell hn'].some(p => (s.title || '').toLowerCase().startsWith(p));\nreturn stories\n  .filter(s => scores.has(s.id) && !isHnPost(s))\n  .map(s => ({ json: { source: s.source, title: s.title, url: s.url, published: s.published, summary: s.summary, importance: scores.get(s.id) } }));"
+      },
+      "id": "9dbcb277-a478-42e4-b5ff-d6f5a52530ee",
+      "name": "Apply Relevance Filter",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2128,
+        224
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1H6VDsLNbtjhZYLXG50mUDWaqkU7VZH22QW7CZ8zG4aE",
+          "mode": "list",
+          "cachedResultName": "AI news ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1H6VDsLNbtjhZYLXG50mUDWaqkU7VZH22QW7CZ8zG4aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Articles"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date_collected": "={{ $(\"Set Time Window\").first().json.run_date }}",
+            "source": "={{ $json.source }}",
+            "title": "={{ $json.title }}",
+            "url": "={{ $json.url }}",
+            "published": "={{ $json.published }}",
+            "summary": "={{ $json.summary }}"
+          },
+          "schema": [
+            {
+              "id": "date_collected",
+              "displayName": "date_collected",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "title",
+              "displayName": "title",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "url",
+              "displayName": "url",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "published",
+              "displayName": "published",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "summary",
+              "displayName": "summary",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2e175db0-1694-43c8-b1fd-167c4a68264d",
+      "name": "Save Articles to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        1968,
+        0
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FLobO5OA0ftyHRws",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "destinationFieldName": "articles",
+        "options": {}
+      },
+      "id": "d8079911-0b3c-4de2-a969-b0e80cdaf847",
+      "name": "Aggregate Articles",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        1856,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "mode": "id",
+          "value": "gpt-4.1-mini"
+        },
+        "responses": {
+          "values": [
+            {
+              "role": "system",
+              "content": "You are an AI news analyst. From the provided list of articles and posts published in the last 24 hours, pick the five most important AI news stories (merge items about the same story). Each article has an importance score from 1 (minor) to 5 (major); strongly prefer higher scores. Respond ONLY with an HTML fragment: an <h2>Top 5 AI Stories</h2> heading followed by an <ol> where each <li> has the headline as a link (<a href=\"URL\">), a 2-3 sentence summary, and a line \"Source: NAME\". Prioritize significance and impact over novelty. Use only the URLs and sources provided."
+            },
+            {
+              "content": "=Articles (JSON):\n{{ JSON.stringify(($json.articles.filter(a => (a.importance || 0) >= 3).length >= 5 ? $json.articles.filter(a => (a.importance || 0) >= 3) : $json.articles).sort((a, b) => (b.importance || 0) - (a.importance || 0))) }}"
+            }
+          ]
+        },
+        "builtInTools": {},
+        "options": {
+          "maxTokens": 2000,
+          "temperature": 0.3
+        }
+      },
+      "id": "95a32170-0db5-4b23-a04b-cd3993ea8cff",
+      "name": "Summarize Top 5 Stories",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 2.3,
+      "position": [
+        2080,
+        416
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "34xRnaRD8OgrshTn",
+          "name": "OpenAI account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "={{ { report_date: $(\"Set Time Window\").first().json.run_date, subject: \"Daily AI News Report - \" + $(\"Set Time Window\").first().json.run_date, report_html: $json.output[0].content[0].text, article_count: $(\"Aggregate Articles\").first().json.articles.length } }}",
+        "options": {}
+      },
+      "id": "f011e180-fec9-4462-847a-bbeb3f2f2ac9",
+      "name": "Prepare Report",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        2432,
+        416
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1H6VDsLNbtjhZYLXG50mUDWaqkU7VZH22QW7CZ8zG4aE",
+          "mode": "list",
+          "cachedResultName": "AI news ",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1H6VDsLNbtjhZYLXG50mUDWaqkU7VZH22QW7CZ8zG4aE/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Reports"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "report_date": "={{ $json.report_date }}",
+            "article_count": "={{ $json.article_count }}",
+            "report": "={{ $json.report_html }}"
+          },
+          "schema": [
+            {
+              "id": "report_date",
+              "displayName": "report_date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "article_count",
+              "displayName": "article_count",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            },
+            {
+              "id": "report",
+              "displayName": "report",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1f6dcbb-de48-447e-95c6-9d5cc71ed245",
+      "name": "Save Report to Sheet",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        2656,
+        320
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "FLobO5OA0ftyHRws",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "bcap822@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "={{ $json.report_html }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "2a2666e1-01dd-485b-9425-4c6425e043dc",
+      "name": "Email Daily Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.2,
+      "position": [
+        2656,
+        512
+      ],
+      "webhookId": "f4d95890-264f-4782-894e-6a774a2c6dd4",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "SbvpXsafkYQopdtm",
+          "name": "Gmail account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "combinator": "and",
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "leftValue": "={{ $json.link || \"\" }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "5467a485-96c1-446c-9419-6427c31309bf",
+      "name": "Drop Reddit Errors",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.4,
+      "position": [
+        944,
+        1184
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Manual Test Run": {
+      "main": [
+        [
+          {
+            "node": "Set Time Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Set Time Window": {
+      "main": [
+        [
+          {
+            "node": "TechCrunch AI RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Ars Technica AI RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reddit r/artificial RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reddit r/MachineLearning RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Reddit r/LocalLLaMA RSS",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Hacker News AI Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "TechCrunch AI RSS": {
+      "main": [
+        [
+          {
+            "node": "Normalize TechCrunch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize TechCrunch": {
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ars Technica AI RSS": {
+      "main": [
+        [
+          {
+            "node": "Normalize Ars Technica",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Ars Technica": {
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Reddit r/artificial RSS": {
+      "main": [
+        [
+          {
+            "node": "Combine Reddit Feeds",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reddit r/MachineLearning RSS": {
+      "main": [
+        [
+          {
+            "node": "Combine Reddit Feeds",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Reddit r/LocalLLaMA RSS": {
+      "main": [
+        [
+          {
+            "node": "Combine Reddit Feeds",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Hacker News AI Search": {
+      "main": [
+        [
+          {
+            "node": "Split HN Hits",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Split HN Hits": {
+      "main": [
+        [
+          {
+            "node": "Normalize Hacker News",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Hacker News": {
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 3
+          }
+        ]
+      ]
+    },
+    "Every Morning 8 AM ET": {
+      "main": [
+        [
+          {
+            "node": "Set Time Window",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Combine Sources": {
+      "main": [
+        [
+          {
+            "node": "Keep Last 24 Hours",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Reddit": {
+      "main": [
+        [
+          {
+            "node": "Combine Sources",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Combine Reddit Feeds": {
+      "main": [
+        [
+          {
+            "node": "Drop Reddit Errors",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Keep Last 24 Hours": {
+      "main": [
+        [
+          {
+            "node": "Remove Duplicate Stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Duplicate Stories": {
+      "main": [
+        [
+          {
+            "node": "Sort Newest First",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sort Newest First": {
+      "main": [
+        [
+          {
+            "node": "Number Stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Number Stories": {
+      "main": [
+        [
+          {
+            "node": "List Stories for Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List Stories for Check": {
+      "main": [
+        [
+          {
+            "node": "Classify AI Relevance",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify AI Relevance": {
+      "main": [
+        [
+          {
+            "node": "Apply Relevance Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Apply Relevance Filter": {
+      "main": [
+        [
+          {
+            "node": "Save Articles to Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Aggregate Articles",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Articles": {
+      "main": [
+        [
+          {
+            "node": "Summarize Top 5 Stories",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Summarize Top 5 Stories": {
+      "main": [
+        [
+          {
+            "node": "Prepare Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Report": {
+      "main": [
+        [
+          {
+            "node": "Save Report to Sheet",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Daily Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Drop Reddit Errors": {
+      "main": [
+        [
+          {
+            "node": "Normalize Reddit",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "timezone": "America/New_York",
+    "timeSavedMode": "fixed",
+    "callerPolicy": "workflowsFromSameOwner",
+    "availableInMCP": true
+  },
+  "versionId": "62bff463-68ae-474b-baee-18d22a32f6fb",
+  "meta": {
+    "instanceId": "fb40777681991241abe6673f841474ae26fca25c8d79c8b808afb975b400facb"
+  },
+  "nodeGroups": [
+    {
+      "id": "34204ab7-c7cb-4dab-829b-9abb2d1cd741",
+      "name": "Collect AI news",
+      "nodeIds": [
+        "170f5ee4-e1e6-4bf9-b990-d7cee540aa81",
+        "b7255a3e-794c-4402-9745-be0f6cc0e319",
+        "c520e74f-c787-4444-a086-721b2cb219c5",
+        "1c3bfdc7-12dc-4084-97ff-741b08e3d38c",
+        "171d4726-7c74-4b8d-a80b-d2691f847bf3",
+        "c17dd336-5f3b-4a15-9973-cae221ace60b",
+        "cf466efe-bda8-4468-bb33-6c37227dfa2a",
+        "5467a485-96c1-446c-9419-6427c31309bf",
+        "2af06c1c-f773-4901-904e-f9713c5b827b",
+        "e9b38562-2e11-4054-975d-8bca252ecaae",
+        "ee24bb21-228c-4ba5-911f-87cf50f82b7e",
+        "402375f0-3629-4720-b716-97a9cc946763",
+        "a10b6d44-1e88-4cd8-b245-e281f755c3ae",
+        "1610f282-4050-4f4d-8a4c-491282a0cbde",
+        "2a178555-af3a-4b5e-a732-185710717951"
+      ],
+      "description": "Starts from the 24-hour window and pulls TechCrunch, Ars Technica, Reddit and Hacker News into one list"
+    },
+    {
+      "id": "b55178ff-9d2b-4327-bead-bfc5e437eb9d",
+      "name": "Clean and rank stories",
+      "nodeIds": [
+        "434f3edc-7c63-4a0a-9778-d455c166fed3",
+        "a830d5d5-7890-4f38-a0c9-4f9356883432",
+        "99c2e7e7-7f4e-430a-aa0c-248258dfe0d8"
+      ],
+      "description": "Keeps only stories from the last 24 hours, drops duplicate URLs, and orders newest first"
+    },
+    {
+      "id": "0c704839-888f-4288-a7e9-a0c3b07037a8",
+      "name": "Filter for AI relevance",
+      "nodeIds": [
+        "6054083a-c9fe-43ee-a71b-60a5170df254",
+        "5b2df164-d974-4c39-a825-f0cb959603b8",
+        "0cbef9e2-ef47-4abd-937c-fb48500ef2ad",
+        "9dbcb277-a478-42e4-b5ff-d6f5a52530ee"
+      ],
+      "description": "One low-cost AI check marks each story as AI-relevant and scores its importance; only relevant stories continue"
+    },
+    {
+      "id": "e9ca75c1-09a6-4948-9bc1-40bc7c06731d",
+      "name": "Write and send report",
+      "nodeIds": [
+        "d8079911-0b3c-4de2-a969-b0e80cdaf847",
+        "95a32170-0db5-4b23-a04b-cd3993ea8cff",
+        "f011e180-fec9-4462-847a-bbeb3f2f2ac9",
+        "b1f6dcbb-de48-447e-95c6-9d5cc71ed245",
+        "2a2666e1-01dd-485b-9425-4c6425e043dc"
+      ],
+      "description": "AI picks the top five stories, logs the report to the Reports sheet and emails it"
+    }
+  ],
+  "id": "eGkriuSkmfUloDaF",
+  "tags": []
+}
